@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: PHP ${{ matrix.php }} Lint, Composer Validate & Smoke Tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.3', '8.4']
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: PHP syntax lint
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' f; do
+            php -l "$f" >/dev/null
+          done < <(find . -name '*.php' -not -path './.git/*' -not -path './vendor/*' -not -path './node_modules/*' -print0)
+
+      - name: Validate version parity
+        run: |
+          set -euo pipefail
+          VER="$(grep -m1 -E '^[[:space:]]*\*?[[:space:]]*Version:' query-monitor-cli.php | sed -E 's/.*Version:[[:space:]]*([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/' | tr -d '\r')"
+          STABLE="$(grep -m1 -E '^Stable tag:' readme.txt | sed -E 's/^Stable tag:[[:space:]]*//' | tr -d '\r')"
+          CMD_VER="$(grep -m1 "PRAISON_QMCLI_VERSION" command.php | sed -E "s/.*'([0-9]+\.[0-9]+(\.[0-9]+)?)'.*/\1/" | tr -d '\r')"
+          echo "Plugin: $VER | readme.txt: $STABLE | command.php: $CMD_VER"
+          if [[ "$VER" != "$STABLE" || "$VER" != "$CMD_VER" ]]; then
+            echo "::error::Version mismatch across query-monitor-cli.php ($VER), readme.txt ($STABLE), and command.php ($CMD_VER)."
+            exit 1
+          fi
+
+      - name: Run unit & smoke tests
+        run: php tests/smoke-test.php

@@ -1,0 +1,47 @@
+{
+    "name": "mervinpraison/query-monitor-cli",
+    "description": "WP-CLI package exposing Query Monitor performance, database, HTTP, PHP errors, hooks, and page-inspection diagnostics for AI coding agents and developers.",
+    "type": "wp-cli-package",
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://github.com/MervinPraison/query-monitor-cli",
+    "keywords": [
+        "wordpress",
+        "wp-cli",
+        "wp-cli-package",
+        "query-monitor",
+        "debugging",
+        "performance",
+        "diagnostics",
+        "ai-agents"
+    ],
+    "authors": [
+        {
+            "name": "Mervin Praison",
+            "homepage": "https://praison.ai"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/MervinPraison/query-monitor-cli/issues",
+        "source": "https://github.com/MervinPraison/query-monitor-cli"
+    },
+    "require": {
+        "php": ">=7.4"
+    },
+    "autoload": {
+        "files": [
+            "command.php"
+        ]
+    },
+    "extra": {
+        "commands": [
+            "qm",
+            "qm env",
+            "qm db",
+            "qm profile",
+            "qm http",
+            "qm hooks",
+            "qm errors",
+            "qm inspect"
+        ]
+    }
+}

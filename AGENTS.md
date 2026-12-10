@@ -1,54 +1,40 @@
-# Praison Debug CLI for Query Monitor
+# Query Monitor CLI (`mervinpraison/query-monitor-cli`)
 
-WordPress plugin providing WP-CLI commands and REST API endpoints for Query Monitor.
+WP-CLI package (and optional WordPress plugin with REST API endpoints) exposing Query Monitor diagnostics for developers and AI coding agents.
 
 ## Structure
 
-- `query-monitor-cli.php` — Main plugin entry point
-- `includes/class-praison-qmcli-base.php` — Abstract base class for CLI commands
+- `composer.json` — WP-CLI package manifest (`type: "wp-cli-package"`, autoloads `command.php`)
+- `command.php` — Canonical WP-CLI package entrypoint (`wp qm`)
+- `query-monitor-cli.php` — Optional WordPress plugin entrypoint (delegates WP-CLI registration to `command.php` and boots REST API)
+- `includes/class-praison-qmcli-base.php` — Abstract base class and QM 3.20.0+ / legacy 3.x data normalization helpers
 - `includes/class-praison-qmcli-commands.php` — WP-CLI command implementations (`wp qm`)
 - `includes/class-praison-qmcli-rest-api.php` — REST API endpoint registrations (`praison-qmcli/v1`)
-- `uninstall.php` — Cleanup on uninstall (currently no-op)
-- `readme.txt` — WordPress.org plugin directory readme
+- `tests/smoke-test.php` — Standalone PHP 7.4–8.5 unit/smoke tests
+- `uninstall.php` — Cleanup on uninstall (no-op)
+- `readme.txt` — WordPress readme
 
 ## Naming Conventions
 
-- **Plugin slug**: `praison-cli-for-query-monitor` (pending WordPress.org approval)
-- **Text domain**: `praison-cli-for-query-monitor`
+- **Composer package**: `mervinpraison/query-monitor-cli`
 - **Constants prefix**: `PRAISON_QMCLI_`
 - **Functions prefix**: `praison_qmcli_`
 - **Class prefix**: `Praison_QMCLI_`
 - **REST namespace**: `praison-qmcli/v1`
 
-## Build & Release
-
-1. Ensure `.distignore` excludes dev files (tests, .git, *.md except readme.txt)
-2. Build distribution zip:
-   ```bash
-   # Install wp-cli dist-archive if needed
-   wp package install wp-cli/dist-archive-command
-   
-   # Create distributable zip (respects .distignore)
-   wp dist-archive .
-   ```
-3. Upload the generated zip via WordPress.org "Add your plugin" page
-4. For SVN deployment after approval:
-   ```bash
-   svn co https://plugins.svn.wordpress.org/praison-cli-for-query-monitor/ svn-repo
-   cp -r . svn-repo/trunk/  # copy plugin files
-   cd svn-repo
-   svn add trunk/* --force
-   svn ci -m "Release v0.1.0" --username mervinpraison
-   svn cp trunk tags/0.1.0
-   svn ci -m "Tag v0.1.0" --username mervinpraison
-   ```
-
-## PHP Syntax Check
+## Verification
 
 ```bash
-find . -name "*.php" -not -path "./.git/*" | xargs -I{} php -l {}
+composer validate --strict
+find . -name "*.php" -not -path "./.git/*" -not -path "./vendor/*" -exec php -l {} \;
+php tests/smoke-test.php
 ```
 
-## Testing
+Live test against a WordPress site with Query Monitor activated:
 
-See `tests/TESTING.md` for manual WP-CLI and REST API test procedures. Requires a running WordPress instance with Query Monitor activated.
+```bash
+wp --path=/path/to/wordpress --require=./command.php qm env
+wp --path=/path/to/wordpress --require=./command.php qm env --format=json | python3 -m json.tool
+wp --path=/path/to/wordpress --require=./command.php qm db --format=json | python3 -m json.tool
+wp --path=/path/to/wordpress --require=./command.php qm inspect --help
+```
